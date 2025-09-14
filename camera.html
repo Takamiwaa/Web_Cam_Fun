@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PowerShell Kamera — Pratinjau</title>
+<style>
+  :root{
+    --bg:#0a0a0f;
+    --panel:#101824;
+    --accent:#00ff88;
+    --muted:#cbd5e1;
+    --glass: rgba(255,255,255,0.04);
+  }
+
+  /* Body */
+  html,body{
+    height:100%;
+    margin:0;
+    font-family:"Consolas","Courier New",monospace;
+    background:radial-gradient(circle at top,#0d1117 0%,#020204 100%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--muted);
+  }
+
+  /* Terminal Wrap */
+  .term-wrap{
+    width:min(980px,95%);
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow:0 15px 40px rgba(0,0,0,0.7), 0 0 30px rgba(0,255,120,0.15);
+    backdrop-filter: blur(10px);
+    border:1px solid rgba(255,255,255,0.05);
+    animation: fadeIn 0.6s ease;
+  }
+
+  /* Header */
+  .term-header{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:12px 14px;
+    background:linear-gradient(90deg,#0d1b2a,#06111a);
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .dots{display:flex;gap:8px}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .dot.red{background:#ff5f56;box-shadow:0 0 6px #ff5f56;}
+  .dot.yellow{background:#ffbd2e;box-shadow:0 0 6px #ffbd2e;}
+  .dot.green{background:#27c93f;box-shadow:0 0 6px #27c93f;}
+  .title{flex:1;color:#e2e8f0;font-size:13px;letter-spacing:0.3px}
+  .small{font-size:12px;color:#94a3b8}
+
+  /* Body */
+  .term-body{
+    background:var(--bg);
+    padding:22px;
+    display:grid;
+    grid-template-columns:1fr 320px;
+    gap:22px;
+  }
+
+  /* Console */
+  .console{
+    background:linear-gradient(180deg,#0d1117,#0a0d12);
+    border:1px solid rgba(255,255,255,0.06);
+    padding:16px;
+    border-radius:10px;
+    min-height:360px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    box-shadow:inset 0 0 20px rgba(0,255,140,0.05);
+  }
+  .prompt{color:var(--accent);font-weight:700;text-shadow:0 0 4px var(--accent);}
+  .cmdline{color:var(--muted);opacity:0.95}
+
+  /* Video */
+  .video-wrap{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.05));
+    border-radius:10px;
+    overflow:hidden;
+    position:relative;
+    border:1px solid rgba(255,255,255,0.05);
+    box-shadow:0 0 20px rgba(0,255,136,0.1);
+    animation: glow 4s infinite alternate ease-in-out;
+  }
+  video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .overlay-text{
+    position:absolute;
+    left:10px;
+    bottom:10px;
+    font-size:12px;
+    color:rgba(255,255,255,0.9);
+    background:var(--glass);
+    padding:6px 10px;
+    border-radius:6px;
+    backdrop-filter:blur(5px);
+  }
+
+  /* Controls */
+  .controls{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{
+    background:#141c2e;
+    border:1px solid rgba(255,255,255,0.05);
+    padding:8px 14px;
+    border-radius:6px;
+    color:var(--muted);
+    cursor:pointer;
+    font-family:inherit;
+    font-size:13px;
+    transition:all 0.2s ease;
+  }
+  .btn:hover{background:#1c2538;color:#fff;transform:translateY(-1px)}
+  .btn.primary{background:var(--accent);color:#001;font-weight:700;box-shadow:0 0 10px rgba(0,255,136,0.4)}
+
+  /* Side Panel */
+  .side{
+    background:linear-gradient(180deg,#0b1220,#081018);
+    border-radius:10px;
+    padding:14px;
+    min-height:360px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    align-items:flex-start;
+    justify-content:flex-start;
+    box-shadow:inset 0 0 20px rgba(255,255,255,0.02);
+  }
+  .side h4{margin:0;color:#f1f5f9;font-size:14px}
+  .hint{font-size:13px;color:#9aa6b2}
+  .snap-preview{
+    width:100%;
+    height:180px;
+    background:#0f172a;
+    border-radius:8px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#64748b;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,0.06);
+  }
+  img#snapshot{max-width:100%;height:auto;display:block}
+
+  /* Notice */
+  .notice{font-size:12px;color:#f97316}
+
+  /* Footer */
+  footer.footnote{
+    padding:10px 14px;
+    text-align:center;
+    color:#94a3b8;
+    font-size:13px;
+    background:transparent;
+    border-top:1px solid rgba(255,255,255,0.05);
+  }
+
+  /* Responsive */
+  @media (max-width:880px){
+    .term-body{grid-template-columns:1fr;padding:16px}
+    .side{order:2}
+  }
+
+  /* Animations */
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes glow{from{box-shadow:0 0 15px rgba(0,255,136,0.1)}to{box-shadow:0 0 25px rgba(0,255,136,0.3)}}
+</style>
+</head>
+<body>
+  <div class="term-wrap" role="application" aria-label="Pratinjau kamera bergaya PowerShell">
+    <div class="term-header">
+      <div class="dots">
+        <div class="dot red"></div>
+        <div class="dot yellow"></div>
+        <div class="dot green"></div>
+      </div>
+      <div class="title">Windows PowerShell — Pratinjau Kamera</div>
+      <div class="small">PS C:\Users\Anda&gt;</div>
+    </div>
+
+    <div class="term-body">
+      <div class="console">
+        <div class="prompt">PS C:\Users\Anda&gt; <span class="cmdline">Mulai-Kamera -Live</span></div>
+
+        <div class="video-wrap" id="videoWrap">
+          <video id="camera" autoplay playsinline></video>
+          <div class="overlay-text" id="status">Status: <strong>Inisialisasi...</strong></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn primary" id="btnToggle">Mulai</button>
+          <button class="btn" id="btnSnap">Ambil Foto</button>
+          <button class="btn" id="btnMirror">Beralih Cermin</button>
+          <button class="btn" id="btnStop">Berhenti</button>
+        </div>
+      </div>
+
+      <aside class="side">
+        <h4>Pratinjau Snapshot</h4>
+        <div class="snap-preview" id="snapPreview">
+          <span class="hint">Belum ada snapshot</span>
+        </div>
+
+        <div>
+          <p class="small"><strong>Catatan:</strong></p>
+          <ul class="small" style="padding-left:16px">
+            <li>Membutuhkan HTTPS atau localhost untuk mengakses kamera.</li>
+            <li>Gunakan <code>Live Server</code> di VS Code atau <code>npx serve</code> untuk menjalankan secara lokal.</li>
+            <li>Jika izin diblokir, izinkan kamera dari bilah alamat browser.</li>
+          </ul>
+        </div>
+
+        <div style="margin-top:auto;width:100%">
+          <p class="small">Kontrol: Mulai / Ambil Foto / Beralih Cermin / Berhenti</p>
+          <p class="notice">Privasi: Halaman ini tidak mengunggah apa pun — snapshot tetap di browser Anda.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="footnote">"Live Cam ini aman - Takamiwaa </footer>
+  </div>
+
+<script>
+(async function(){
+  const video = document.getElementById('camera');
+  const btnToggle = document.getElementById('btnToggle');
+  const btnSnap = document.getElementById('btnSnap');
+  const btnStop = document.getElementById('btnStop');
+  const btnMirror = document.getElementById('btnMirror');
+  const status = document.getElementById('status');
+  const snapPreview = document.getElementById('snapPreview');
+
+  let stream = null;
+  let mirrored = true;
+
+  async function startCamera(){
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      video.srcObject = stream;
+      status.innerHTML = 'Status: <strong style="color:#00ff88">Live</strong>';
+      btnToggle.textContent = 'Mulai Ulang';
+    }catch(err){
+      console.error(err);
+      status.innerHTML = 'Status: <strong style="color:#f87171">Error: ' + (err.name || err.message) + '</strong>';
+      alert('Tidak dapat mengakses kamera. Pastikan Anda memberikan izin dan menjalankan file melalui HTTPS atau localhost.');
+    }
+  }
+
+  function stopCamera(){
+    if(stream){
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      video.srcObject = null;
+      status.innerHTML = 'Status: <strong>Berhenti</strong>';
+      btnToggle.textContent = 'Mulai';
+    }
+  }
+
+  function takeSnapshot(){
+    if(!video || !video.srcObject){
+      alert('Kamera belum dijalankan.');
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    const ctx = canvas.getContext('2d');
+
+    if(mirrored){
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const img = new Image();
+    img.id = 'snapshot';
+    img.src = canvas.toDataURL('image/png');
+    snapPreview.innerHTML = '';
+    snapPreview.appendChild(img);
+
+    const a = document.createElement('a');
+    a.href = img.src;
+    a.download = 'snapshot.png';
+    a.textContent = 'Unduh Snapshot';
+    a.style.display = 'inline-block';
+    a.style.marginTop = '8px';
+    a.className = 'btn';
+    snapPreview.appendChild(a);
+  }
+
+  btnToggle.addEventListener('click', () => {
+    if(stream) { stopCamera(); startCamera(); } else startCamera();
+  });
+
+  btnStop.addEventListener('click', () => stopCamera());
+  btnSnap.addEventListener('click', () => takeSnapshot());
+  btnMirror.addEventListener('click', () => {
+    mirrored = !mirrored;
+    video.style.transform = mirrored ? 'scaleX(-1)' : 'scaleX(1)';
+    btnMirror.textContent = mirrored ? 'Cermin: Hidup' : 'Cermin: Mati';
+  });
+
+  try { await startCamera(); btnToggle.textContent = 'Mulai Ulang'; } catch(e){}
+
+  window.addEventListener('beforeunload', () => stopCamera());
+})();
+</script>
+</body>
+</html>
